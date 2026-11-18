@@ -1,0 +1,30 @@
+{
+  "name": "ynab-targets",
+  "version": "0.1.0",
+  "description": "Actual Budget-style #template targets for YNAB, driven by category notes",
+  "type": "module",
+  "bin": {
+    "ynab-targets": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ynab": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
