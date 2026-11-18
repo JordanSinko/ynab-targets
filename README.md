@@ -5,8 +5,8 @@ Several targets per YNAB category, written as `#template` lines in the category'
 ## Run it
 
 ```sh
-npx github:<owner>/ynab-targets            # preview, then asks "Apply? (y/N)"
-npx github:<owner>/ynab-targets --dry-run  # preview only
+npx github:JordanSinko/ynab-targets            # preview, then asks "Apply? (y/N)"
+npx github:JordanSinko/ynab-targets --dry-run  # preview only
 ```
 
 Requires Node 22+. The first run takes a few seconds while npm builds it.

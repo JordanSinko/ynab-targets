@@ -11,7 +11,7 @@ import { createYnabGateway } from "./ynab.js";
 
 const HELP = `ynab-targets — apply #template targets from YNAB category notes
 
-Usage: npx github:<owner>/ynab-targets [options]
+Usage: npx github:JordanSinko/ynab-targets [options]
 
 Options:
   --budget <name|id>   budget to use (required if you have several budgets)
