@@ -40,7 +40,7 @@ class FakeGateway implements YnabGateway {
   }
 }
 
-const makeIO = (o: { isTTY?: boolean; answer?: boolean } = {}) => {
+const makeIO = (o: { isTTY?: boolean; answer?: boolean; onConfirm?: () => void } = {}) => {
   const out: string[] = [];
   const err: string[] = [];
   let confirms = 0;
@@ -50,7 +50,7 @@ const makeIO = (o: { isTTY?: boolean; answer?: boolean } = {}) => {
     isTTY: o.isTTY ?? true,
     color: false,
     now: () => new Date(2026, 11, 3),
-    confirm: async () => { confirms++; return o.answer ?? false; },
+    confirm: async () => { confirms++; o.onConfirm?.(); return o.answer ?? false; },
   };
   return { io, out: () => out.join("\n"), err: () => err.join("\n"), confirms: () => confirms };
 };
@@ -63,6 +63,14 @@ describe("run", () => {
     expect(await run(opts(), g, t.io)).toBe(0);
     expect(g.calls).toEqual([["U", 462_010]]);
     expect(t.out()).toContain("✓ Utilities → $462.01");
+  });
+
+  test("an amount raised while the prompt waited is never lowered", async () => {
+    const g = new FakeGateway();
+    const t = makeIO({ answer: true, onConfirm: () => { const u = g.categories.find((c) => c.id === "U")!; u.budgeted = 600_000; u.balance += 600_000; } });
+    expect(await run(opts(), g, t.io)).toBe(0);
+    expect(g.calls).toEqual([]);
+    expect(t.out()).toContain("– Utilities: skipped, now $600.00 (changed since preview)");
   });
 
   test("interactive no applies nothing", async () => {
@@ -166,8 +174,11 @@ describe("resolveBudget", () => {
   test("uses the only plan", async () => {
     expect(await resolveBudget(gw([A]))).toMatchObject({ id: "a", name: "Home" });
   });
-  test("falls back to last-used", async () => {
-    expect(await resolveBudget(gw([A, B]))).toEqual({ id: "last-used", name: "last-used budget", currency: USD });
+  test("several budgets and no default requires --budget", async () => {
+    await expect(resolveBudget(gw([A, B]))).rejects.toThrow('Several budgets found; choose one with --budget: Home, Business');
+  });
+  test("no budgets listed falls back to last-used", async () => {
+    expect(await resolveBudget(gw([]))).toEqual({ id: "last-used", name: "last-used budget", currency: USD });
   });
   test("matches a flag by id or case-insensitive name", async () => {
     expect(await resolveBudget(gw([A, B]), "HOME")).toMatchObject({ id: "a" });

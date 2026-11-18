@@ -63,7 +63,7 @@ If a repeating target holds less than half of its expected share, the preview as
 
 | Flag | Meaning |
 |---|---|
-| `--budget <name\|id>` | Budget to use. Defaults to your default budget, else your only budget, else your last-used one. |
+| `--budget <name\|id>` | Budget to use. Defaults to your only budget (or YNAB's default one). With several budgets you must choose one, so the tool never writes to the wrong one (for example an archived Fresh Start copy). |
 | `--month <YYYY-MM>` | Month to assign. Defaults to the current month. "Last month" follows it. |
 | `--dry-run` | Preview only. |
 | `--yes` | Apply without asking, for scripts and schedules. |
@@ -81,7 +81,7 @@ What happens when you run it:
 | Nothing to change | Says so, exit 0 |
 | A write fails | The others still run; exit 1 |
 
-Re-running in the same month is safe. The tool only ever **raises** a category's assigned amount to what its templates need. It never lowers an amount you assigned yourself, and it never adds the same money twice.
+Re-running in the same month is safe. The tool only ever **raises** a category's assigned amount to what its templates need. It never lowers an amount you assigned yourself, and it never adds the same money twice. If you change an amount in YNAB while the `Apply?` prompt is waiting, the tool checks again before writing and skips any category you've already raised.
 
 ## Not supported (yet)
 

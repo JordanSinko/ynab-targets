@@ -14,7 +14,7 @@ const HELP = `ynab-targets — apply #template targets from YNAB category notes
 Usage: npx github:<owner>/ynab-targets [options]
 
 Options:
-  --budget <name|id>   budget to use (default: your default/last-used budget)
+  --budget <name|id>   budget to use (required if you have several budgets)
   --month <YYYY-MM>    month to assign (default: current month)
   --dry-run            preview only, never apply
   --yes                apply without prompting (refuses if Ready to Assign would go negative)
