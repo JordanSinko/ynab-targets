@@ -6,13 +6,13 @@ import { targetName, type Template } from "./templates.js";
 type ByTemplate = Extract<Template, { kind: "by" }>;
 
 export interface Cycle {
-  /** The due month this cycle ends at (first due month ≥ the budget month). */
+  /** The due month this cycle ends at (first due month ≥ the budget month, and never before the template date). */
   due: Month;
   /** Months from the budget month to `due`, inclusive. */
   remaining: number;
   /** Cycle length in months; null for non-repeating targets. */
   length: number | null;
-  /** Months of the cycle before the budget month (0 for non-repeating). */
+  /** Months of the cycle before the budget month (0 for non-repeating, or when the first saving period is longer than one cycle). */
   elapsed: number;
 }
 
@@ -65,15 +65,17 @@ export function byCycle(t: ByTemplate, month: Month): Cycle | null {
     return { due: t.due, remaining: t.due - month + 1, length: null, elapsed: 0 };
   }
   const L = t.repeatMonths;
-  const due = t.due + L * Math.ceil((month - t.due) / L) + 0;
+  // The written date is the next due month. Months before it form one saving
+  // period ending at that date; earlier cycle occurrences are never counted.
+  const due = month <= t.due ? t.due : t.due + L * Math.ceil((month - t.due) / L);
   const remaining = due - month + 1;
-  return { due, remaining, length: L, elapsed: L - remaining };
+  return { due, remaining, length: L, elapsed: Math.max(0, L - remaining) };
 }
 
 function dueIn(t: ByTemplate, month: Month): boolean {
+  if (month < t.due) return false;
   if (t.repeatMonths === null) return month === t.due;
-  const L = t.repeatMonths;
-  return (((month - t.due) % L) + L) % L === 0;
+  return (month - t.due) % t.repeatMonths === 0;
 }
 
 export function calculateCategory(input: CategoryInput): CategoryResult {

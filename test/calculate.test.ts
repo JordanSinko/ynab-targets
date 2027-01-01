@@ -21,10 +21,19 @@ test("byCycle", () => {
   expect(byCycle(water as By, M("2026-12"))).toEqual({ due: M("2027-01"), remaining: 2, length: 3, elapsed: 1 });
   expect(byCycle(water as By, M("2027-01"))).toMatchObject({ remaining: 1, elapsed: 2 });
   expect(byCycle(water as By, M("2027-02"))).toMatchObject({ due: M("2027-04"), remaining: 3, elapsed: 0 });
-  expect(byCycle(water as By, M("2026-10"))).toMatchObject({ due: M("2026-10"), remaining: 1, elapsed: 2 });
+  // The written date is the next due month; earlier occurrences are not inferred.
+  expect(byCycle(water as By, M("2026-10"))).toMatchObject({ due: M("2027-01"), remaining: 4, elapsed: 0 });
   const once = one("#template 600 by 2027-02") as By;
   expect(byCycle(once, M("2026-12"))).toEqual({ due: M("2027-02"), remaining: 3, length: null, elapsed: 0 });
   expect(byCycle(once, M("2027-03"))).toBeNull();
+});
+
+test("repeating date more than one cycle ahead is the next due month", () => {
+  const dvc = one("#template 4350 by 2028-01 repeat every 1 years; DVC") as By;
+  expect(byCycle(dvc, M("2027-01"))).toEqual({ due: M("2028-01"), remaining: 13, length: 12, elapsed: 0 });
+  expect(byCycle(dvc, M("2026-01"))).toEqual({ due: M("2028-01"), remaining: 25, length: 12, elapsed: 0 });
+  expect(byCycle(dvc, M("2028-01"))).toEqual({ due: M("2028-01"), remaining: 1, length: 12, elapsed: 11 });
+  expect(byCycle(dvc, M("2028-02"))).toEqual({ due: M("2029-01"), remaining: 12, length: 12, elapsed: 0 });
 });
 
 test("worked example from the spec", () => {
@@ -68,9 +77,12 @@ test("fixed ignores balance; refill+fixed warns", () => {
 });
 
 test("due last month without #norefill", () => {
-  const r = calc({ month: M("2026-11"), templates: [water] });
-  expect(r.warnings).toContainEqual({ kind: "dueLastMonth", category: "Utilities", target: "Water", month: M("2026-10") });
-  const tagged = calc({ month: M("2026-11"), templates: [water], spending: spend(0, 1) });
+  // Months before the written date are not treated as due, even on the repeat grid.
+  const before = calc({ month: M("2026-11"), templates: [water] });
+  expect(before.warnings.filter((w) => w.kind === "dueLastMonth")).toEqual([]);
+  const r = calc({ month: M("2027-02"), templates: [water] });
+  expect(r.warnings).toContainEqual({ kind: "dueLastMonth", category: "Utilities", target: "Water", month: M("2027-01") });
+  const tagged = calc({ month: M("2027-02"), templates: [water], spending: spend(0, 1) });
   expect(tagged.warnings.filter((w) => w.kind === "dueLastMonth")).toEqual([]);
 });
 
@@ -84,4 +96,38 @@ test("non-repeating: greedy after refill, inactive after due", () => {
 
 test("due month finishes exactly", () => {
   expect(calc({ month: M("2027-01"), carryover: 66_666, templates: [water] }).lines[0]).toMatchObject({ held: 66_666, need: 33_340 });
+});
+
+test("repeating target dated more than one cycle ahead saves toward that date", () => {
+  const dvc = one("#template 4350 by 2028-01 repeat every 1 years; DVC");
+  const r = calc({
+    name: "DVC", month: M("2027-01"), carryover: 0, templates: [dvc], spending: spend(0),
+  });
+  expect(r.lines[0]).toMatchObject({
+    held: 0, need: 334_620, expectedReserved: 0,
+    cycle: { due: M("2028-01"), remaining: 13, length: 12, elapsed: 0 },
+  });
+  expect(r).toMatchObject({ newBudgeted: 334_620, increase: 334_620, warnings: [] });
+});
+
+test("no paid-early or due-last-month warning while the next due date is still ahead", () => {
+  const dvc = one("#template 4350 by 2028-01 repeat every 1 years; DVC");
+  const jan = calc({
+    name: "DVC", month: M("2027-01"), carryover: 0, templates: [dvc], spending: spend(0),
+  });
+  expect(jan.warnings.filter((w) => w.kind === "paidEarly" || w.kind === "dueLastMonth")).toEqual([]);
+  const feb = calc({
+    name: "DVC", month: M("2027-02"), carryover: 334_620, templates: [dvc], spending: spend(0),
+  });
+  expect(feb.warnings.filter((w) => w.kind === "paidEarly" || w.kind === "dueLastMonth")).toEqual([]);
+  expect(feb.lines[0]!.cycle).toMatchObject({ due: M("2028-01"), remaining: 12 });
+});
+
+test("after the written due date, repeating cycles and due-last-month warnings continue", () => {
+  const dvc = one("#template 4350 by 2028-01 repeat every 1 years; DVC");
+  const after = calc({
+    name: "DVC", month: M("2028-02"), carryover: 0, templates: [dvc], spending: spend(0),
+  });
+  expect(after.lines[0]!.cycle).toMatchObject({ due: M("2029-01"), remaining: 12, elapsed: 0 });
+  expect(after.warnings).toContainEqual({ kind: "dueLastMonth", category: "DVC", target: "DVC", month: M("2028-01") });
 });
