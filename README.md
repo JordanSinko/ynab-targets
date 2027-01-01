@@ -38,6 +38,7 @@ Put one template per line anywhere in a category's note. Other text in the note 
 
 - **Labels:** anything after `;` is a label shown in the preview.
 - **Dates:** use `YYYY-MM` or `YYYY-MM-DD`. The date is the **month you pay the bill in**: the target is fully funded by that month. A bill due on January 1 that you pay in late December is `by 2026-12`. `01-01-2027`-style dates are rejected because the day and month order is ambiguous.
+- **Repeating dates:** the date is the **next** due month. Months before it save toward that date; earlier due months are not inferred. After you pay, move the date to the next payment (for example `by 2028-01` after paying in December 2026).
 - **Amounts:** `5000`, `$5,000.00` or `99.5`. Use `.` as the decimal separator and `,` for thousands.
 - **Several templates in one category:** they add up. Only one `refill` per category is used.
 
@@ -57,7 +58,7 @@ The tool keeps no state between runs. Each run derives everything from YNAB:
 4. Fixed amounts are always assigned in full.
 5. Any extra goes to savings targets that are still short, so saving ahead lowers later months.
 
-If a repeating target holds less than half of its expected share, the preview asks whether it was paid early. That usually means the template date is wrong.
+If a repeating target holds less than half of its expected share, the preview asks whether it was paid early. That usually means the template date is wrong. If the next payment is more than one cycle away, move the date forward; the tool will save toward that date and will not treat earlier months as already due.
 
 ## Options
 
